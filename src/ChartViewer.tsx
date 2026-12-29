@@ -186,17 +186,7 @@ export function ChartViewer({
     let saved: string | null = null;
     try { saved = sessionStorage.getItem("sq-chart-library-return"); } catch { /* Storage is optional. */ }
     setLibraryHref(libraryReturnHash(routeQuery, saved));
-    const activeEraHistory = useMemo(() => {
-    if (!historyRecord) return null;
-    return chart.format === "sq2" ? historyRecord.classic : historyRecord.xg;
-  }, [chart.format, historyRecord]);
-
-  const currentHistoryChart = useMemo(() => {
-    if (!activeEraHistory) return null;
-    return activeEraHistory.chartMap.get(chartLookupKey(chart.instrument, chart.difficulty)) ?? null;
-  }, [activeEraHistory, chart.difficulty, chart.instrument]);
-
-  return () => media.removeEventListener("change", update);
+    return () => media.removeEventListener("change", update);
   }, [routeQuery]);
 
   useEffect(() => {
