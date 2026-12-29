@@ -3,6 +3,7 @@ import { ChartMiniHistory } from "./ChartMiniHistory";
 import { chartBpmLabel, type ChartMeasureAnnotation } from "./ChartSvg";
 import { LongImageCapture } from "./LongImageCapture";
 import { analyzeRandomInvalidMeasures, randomizeChart, type RandomMode } from "./randomizeChart";
+import { trimDrumTail } from "./trimDrumTail";
 import { mirrorDrumChart, type DrumMirrorMode } from "./drumMirror";
 import { chartLookupKey, type SongHistoryRecord } from "./historyData";
 import type { LibraryEdition } from "./libraryPreferences";
@@ -161,7 +162,7 @@ export function ChartViewer({
   const displayedChart = useMemo(
     () => canRandomize
       ? randomizeChart(chart, randomMode, randomSeed)
-      : mirrorDrumChart(chart, canMirrorDrum ? drumMirrorMode : "off"),
+      : mirrorDrumChart(trimDrumTail(chart), canMirrorDrum ? drumMirrorMode : "off"),
     [canMirrorDrum, canRandomize, chart, drumMirrorMode, randomMode, randomSeed],
   );
   const invalidMeasures = useMemo(
