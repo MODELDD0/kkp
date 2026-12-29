@@ -30,6 +30,7 @@ const FORMAT_ORDER: ChartFormat[] = ["sq3", "sq2"];
 const INSTRUMENT_ORDER: Instrument[] = ["guitar", "bass", "open", "drum"];
 const DIFFICULTY_ORDER: Difficulty[] = ["basic", "advanced", "extreme", "master"];
 const SPEED_OPTIONS = [0.5, 0.75, 1, 1.5, 2, 2.5, 3] as const;
+const MEASURES_PER_COLUMN_OPTIONS = [1, 2, 3, 4, 6, 8, 12, 16] as const;
 
 function usePinchZoom<T extends HTMLElement>(
   viewport: RefObject<HTMLDivElement | null>,
@@ -134,6 +135,7 @@ export function ChartViewer({ viewerData, availableCharts, routeQuery }: ChartVi
   const chart = viewerData.charts[0];
   const [reverse, setReverse] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
+  const [measuresPerColumn, setMeasuresPerColumn] = useState<number>(viewerData.measuresPerColumn);
   const [randomMode, setRandomMode] = useState<RandomMode>("off");
   const [randomSeed, setRandomSeed] = useState(1);
   const [drumMirrorMode, setDrumMirrorMode] = useState<DrumMirrorMode>("off");
@@ -175,6 +177,10 @@ export function ChartViewer({ viewerData, availableCharts, routeQuery }: ChartVi
     setLibraryHref(libraryReturnHash(routeQuery, saved));
     return () => media.removeEventListener("change", update);
   }, [routeQuery]);
+
+  useEffect(() => {
+    setMeasuresPerColumn(viewerData.measuresPerColumn);
+  }, [viewerData.measuresPerColumn, viewerData.song.musicId]);
 
   useEffect(() => {
     setReverse(false);
@@ -245,7 +251,7 @@ export function ChartViewer({ viewerData, availableCharts, routeQuery }: ChartVi
     if (!viewport) return;
     viewport.scrollLeft = 0;
     viewport.scrollTop = bottomUp ? viewport.scrollHeight : 0;
-  }, [bottomUp, chart.id, speed]);
+  }, [bottomUp, chart.id, measuresPerColumn, speed]);
 
   return (
     <main className={`app-shell${chromeCollapsed ? " is-chrome-collapsed" : ""}`}>
@@ -295,6 +301,18 @@ export function ChartViewer({ viewerData, availableCharts, routeQuery }: ChartVi
             >
               {SPEED_OPTIONS.map((value) => (
                 <option key={value} value={value}>{speedLabel(value)}</option>
+              ))}
+            </select>
+          </label>
+          <label className="select-control measures-control">
+            <span>Measures</span>
+            <select
+              aria-label="Measures per column"
+              value={measuresPerColumn}
+              onChange={(event) => setMeasuresPerColumn(Number(event.target.value))}
+            >
+              {MEASURES_PER_COLUMN_OPTIONS.map((value) => (
+                <option key={value} value={value}>{`${value} / col`}</option>
               ))}
             </select>
           </label>
@@ -377,7 +395,7 @@ export function ChartViewer({ viewerData, availableCharts, routeQuery }: ChartVi
             platform={isMobile ? "mobile" : "desktop"}
             title={viewerData.song.title}
             chart={displayedChart}
-            measuresPerColumn={viewerData.measuresPerColumn}
+            measuresPerColumn={measuresPerColumn}
             pixelsPerTick={(viewerData.pixelsPerSecond / viewerData.ticksPerSecond) * speed}
             reverse={reverse}
             phrases={viewerData.phrases}

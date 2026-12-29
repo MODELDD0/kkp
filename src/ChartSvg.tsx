@@ -28,11 +28,13 @@ const DRUM_STROKES = [
   "#256795",
 ];
 const DRUM_NAMES = ["LC", "HH", "LP", "SN", "HT", "BD", "LT", "FT", "RC"];
-const CIRCLED_DRUM_LANES = new Set([0, 1, 2, 5, 8]);
+const CYMBAL_DRUM_LANES = new Set([0, 1, 8]);
+const PEDAL_DRUM_LANES = new Set([2, 5]);
 const SQ2_DRUM_FILLS = ["#5fbcff", "#ffeca7", "#dad1ff", "#abffb6", "#ffb0b0", "#80caff"];
 const SQ2_DRUM_STROKES = ["#256795", "#c9a211", "#603cff", "#27ae39", "#951c1c", "#256795"];
 const SQ2_DRUM_NAMES = ["LC", "SN", "BD", "HT", "LT", "RC"];
-const SQ2_CIRCLED_DRUM_LANES = new Set([0, 2, 5]);
+const SQ2_CYMBAL_DRUM_LANES = new Set([0, 5]);
+const SQ2_PEDAL_DRUM_LANES = new Set([2]);
 
 const TRACK_TOP = 22;
 const TRACK_BOTTOM = 8;
@@ -146,8 +148,8 @@ function ChartSvgComponent({
   const laneCount = isDrum ? (isSq2 ? 6 : 9) : (isSq2 ? 3 : 5);
   const laneWidth = isDrum ? 21 : 13;
   const trackWidth = laneCount * laneWidth - 1;
-  const annotationGutter = measureAnnotations.length > 0 ? 42 : 0;
-  const columnStep = trackWidth + 50 + annotationGutter;
+  const annotationGutter = measureAnnotations.length > 0 ? 44 : 0;
+  const columnStep = trackWidth + (isDrum ? 54 : 58) + annotationGutter;
 
   const columns = useMemo<ColumnGeometry[]>(() => {
     const barLines = chart.barLines.length > 0 ? chart.barLines : [0];
@@ -347,7 +349,7 @@ function ChartSvgComponent({
                     fill="#ffffff"
                     fillOpacity={0.82}
                     fontFamily="Consolas, monospace"
-                    fontSize={12}
+                    fontSize={13}
                   >
                     {measureIndex + 1}
                   </text>
@@ -414,7 +416,7 @@ function ChartSvgComponent({
             y={bottomUp ? y - 18 : y + 26}
             fill="#7dff45"
             fontFamily="Consolas, monospace"
-            fontSize={12}
+            fontSize={13}
           >
             {formatBpm(marker.bpm)}
           </text>
@@ -452,7 +454,7 @@ function ChartSvgComponent({
                 fill="#00ffff"
                 fillOpacity={0.75}
                 fontFamily="Consolas, monospace"
-                fontSize={12}
+                fontSize={13}
               >
                 {phrase.label}
               </text>
@@ -475,9 +477,12 @@ function ChartSvgComponent({
           const laneX = column.x + lane * laneWidth;
           const fills = isSq2 ? SQ2_DRUM_FILLS : DRUM_FILLS;
           const strokes = isSq2 ? SQ2_DRUM_STROKES : DRUM_STROKES;
-          const circledLanes = isSq2 ? SQ2_CIRCLED_DRUM_LANES : CIRCLED_DRUM_LANES;
+          const cymbalLanes = isSq2 ? SQ2_CYMBAL_DRUM_LANES : CYMBAL_DRUM_LANES;
+          const pedalLanes = isSq2 ? SQ2_PEDAL_DRUM_LANES : PEDAL_DRUM_LANES;
           const fill = fills[lane] ?? "#ffffff";
           const stroke = strokes[lane] ?? "#666666";
+          const isPedal = pedalLanes.has(lane);
+          const cx = laneX + 10;
 
           return (
             <g
@@ -488,13 +493,14 @@ function ChartSvgComponent({
               data-lane={lane}
             >
               <title>{title}</title>
-              {circledLanes.has(lane) && (
+              {cymbalLanes.has(lane) && (
                 <circle
                   className="drum-note-center"
-                  cx={laneX + 10}
+                  cx={cx}
                   cy={y + 1.5}
                   r={4.5}
                   fill={stroke}
+                  shapeRendering="geometricPrecision"
                 />
               )}
               <rect
@@ -507,6 +513,25 @@ function ChartSvgComponent({
                 stroke={stroke}
                 strokeWidth={1}
               />
+              {isPedal && (
+                <g className="drum-note-pedal" shapeRendering="geometricPrecision">
+                  <polygon
+                    points={`${cx - 5},${y - 3.5} ${cx + 5},${y - 3.5} ${cx + 3.5},${y + 6.5} ${cx - 3.5},${y + 6.5}`}
+                    fill={fill}
+                    stroke={stroke}
+                    strokeWidth={1.3}
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d={`M ${cx - 2.6} ${y - 0.3} L ${cx} ${y - 2} L ${cx + 2.6} ${y - 0.3} M ${cx - 2} ${y + 3.4} L ${cx + 2} ${y + 3.4}`}
+                    fill="none"
+                    stroke={stroke}
+                    strokeWidth={1.25}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </g>
+              )}
             </g>
           );
         }
