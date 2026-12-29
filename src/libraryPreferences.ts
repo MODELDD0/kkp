@@ -1,7 +1,7 @@
 import type { ChartFormat, Difficulty, Instrument } from "./types";
 
 export type LibraryEdition = "delta-ac" | "omni";
-export type SearchMode = "title" | "level" | "artist";
+export type SearchMode = "title" | "level" | "artist" | "version";
 export interface SearchCondition {
   mode: SearchMode;
   query: string;
@@ -25,7 +25,11 @@ const record = (value: unknown): Record<string, unknown> => value && typeof valu
 
 function searchCondition(value: unknown): SearchCondition {
   const entry = record(value);
-  return { mode: entry.mode === "artist" || entry.mode === "level" ? entry.mode : "title", query: text(entry.query), minimum: text(entry.minimum), maximum: text(entry.maximum) };
+  const mode: SearchMode =
+    entry.mode === "artist" || entry.mode === "level" || entry.mode === "version"
+      ? entry.mode
+      : "title";
+  return { mode, query: text(entry.query), minimum: text(entry.minimum), maximum: text(entry.maximum) };
 }
 
 export function readLibraryPreferences(query: string, saved: unknown): LibraryPreferences {
@@ -36,7 +40,7 @@ export function readLibraryPreferences(query: string, saved: unknown): LibraryPr
   let source: Record<string, unknown> = stored;
   if (hasUrlState) {
     const searches = [searchCondition({ mode: params.get("search1Mode"), query: params.get("search1") ?? params.get("q"), minimum: params.get("search1Min"), maximum: params.get("search1Max") })];
-    if (["title", "artist", "level"].includes(params.get("search2Mode") ?? "")) {
+    if (["title", "artist", "level", "version"].includes(params.get("search2Mode") ?? "")) {
       searches.push(searchCondition({ mode: params.get("search2Mode"), query: params.get("search2"), minimum: params.get("search2Min"), maximum: params.get("search2Max") }));
     }
     const selection = (key: string, legacy: string) => {

@@ -34,12 +34,14 @@ test("hash routing supports library filters, song deep links, and subdirectory s
   assert.equal(libraryReturnHash("?edition=omni", "/?edition=delta-ac&search1=TAG"), "#/?edition=omni&search1=TAG");
 });
 
-test("library preferences round-trip cleanly", () => {
+test("library preferences round-trip cleanly including version search", () => {
   const prefs = readLibraryPreferences(
-    "?edition=omni&format=sq2&parts=open,guitar&levels=advanced,extreme&sortPart=open&difficulty=advanced&direction=asc&search1Mode=artist&search1=TAG",
+    "?edition=omni&format=sq2&parts=open,guitar&levels=advanced,extreme&sortPart=open&difficulty=advanced&direction=asc&search1Mode=version&search1=30&search2Mode=level&search2Min=8&search2Max=9.99",
     {},
   );
   assert.deepEqual(readLibraryPreferences(libraryQuery(prefs), {}), prefs);
+  assert.equal(prefs.searches[0].mode, "version");
+  assert.equal(prefs.searches[0].query, "30");
 });
 
 test("parseMaybeGzipJson handles both raw gzip bytes and plain JSON bytes", async () => {
@@ -55,6 +57,8 @@ test("parseMaybeGzipJson handles both raw gzip bytes and plain JSON bytes", asyn
   const anathema = catalog.songs.find((s) => s.musicId === "2341");
   assert.ok(anathema, "Expected song 2341 in library index");
   assert.equal(anathema.title, "Anathema");
+  assert.equal(anathema.firstVer, 22);
+  assert.ok(catalog.songs.every((s) => s.firstVer >= 0 && s.firstVer <= 30), "All songs should have valid firstVer 0..30");
 });
 
 test("v2 compact song packages decode cleanly for SQ3 and SQ2 with randomizer and drum mirror", async () => {

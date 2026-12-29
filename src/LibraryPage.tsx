@@ -13,6 +13,7 @@ import {
   type SearchMode,
 } from "./libraryPreferences";
 import { chartHash, libraryHash } from "./routing";
+import { GAME_VERSIONS, VALID_VERSION_IDS } from "./versions";
 import type { ChartFormat, Difficulty, Instrument } from "./types";
 
 const SQ3_INSTRUMENTS: Instrument[] = ["drum", "guitar", "bass"];
@@ -107,6 +108,12 @@ function matchesSearch(
   selectedParts: Instrument[],
   selectedDifficulties: Difficulty[],
 ) {
+  if (condition.mode === "version") {
+    const selected = condition.query.trim();
+    if (!selected) return true;
+    return String(song.firstVer) === selected;
+  }
+
   if (condition.mode === "title" || condition.mode === "artist") {
     const needle = normalized(condition.query.trim());
     if (!needle) return true;
@@ -258,9 +265,18 @@ export function LibraryPage({ catalog, deltaAcMusicIds, initialQuery }: LibraryP
   }, [activeSortInstrument, allDifficultiesSelected, allPartsSelected, editionSongs, direction, format, searches, selectedDifficulties, selectedParts, sortDifficulty]);
 
   function updateSearch(index: number, patch: Partial<SearchCondition>) {
-    setSearches((current) => current.map((condition, conditionIndex) =>
-      conditionIndex === index ? { ...condition, ...patch } : condition,
-    ));
+    setSearches((current) => current.map((condition, conditionIndex) => {
+      if (conditionIndex !== index) return condition;
+      const next = { ...condition, ...patch };
+      if (patch.mode && patch.mode !== condition.mode) {
+        if (patch.mode === "version" && !VALID_VERSION_IDS.has(next.query)) {
+          next.query = "";
+        } else if (condition.mode === "version") {
+          next.query = "";
+        }
+      }
+      return next;
+    }));
   }
 
   const shownInstruments = formatInstruments.filter((value) => selectedParts.includes(value));
@@ -318,6 +334,7 @@ export function LibraryPage({ catalog, deltaAcMusicIds, initialQuery }: LibraryP
                   <option value="title">Song title</option>
                   <option value="level">Level</option>
                   <option value="artist">Artist</option>
+                  <option value="version">Version</option>
                 </select>
               </label>
               {search.mode === "level" ? (
@@ -329,6 +346,20 @@ export function LibraryPage({ catalog, deltaAcMusicIds, initialQuery }: LibraryP
                     <input type="number" min="0" step="0.01" value={search.maximum} onChange={(event) => updateSearch(index, { maximum: event.target.value })} aria-label="最高难度" placeholder="max" />
                   </div>
                 </div>
+              ) : search.mode === "version" ? (
+                <label className="search-field version-search">
+                  <span>Version</span>
+                  <select
+                    aria-label="Version"
+                    value={search.query}
+                    onChange={(event) => updateSearch(index, { query: event.target.value })}
+                  >
+                    <option value="">All versions</option>
+                    {GAME_VERSIONS.map((item) => (
+                      <option key={item.id} value={String(item.id)}>{item.label}</option>
+                    ))}
+                  </select>
+                </label>
               ) : (
                 <label className="search-field">
                   <span>Search</span>

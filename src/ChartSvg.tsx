@@ -482,6 +482,7 @@ function ChartSvgComponent({
           const fill = fills[lane] ?? "#ffffff";
           const stroke = strokes[lane] ?? "#666666";
           const isPedal = pedalLanes.has(lane);
+          const isLeftFoot = !isSq2 && lane === 2;
           const cx = laneX + 10;
 
           return (
@@ -514,20 +515,19 @@ function ChartSvgComponent({
                 strokeWidth={1}
               />
               {isPedal && (
-                <g className="drum-note-pedal" shapeRendering="geometricPrecision">
-                  <polygon
-                    points={`${cx - 5},${y - 3.5} ${cx + 5},${y - 3.5} ${cx + 3.5},${y + 6.5} ${cx - 3.5},${y + 6.5}`}
+                <g
+                  className="drum-note-pedal"
+                  transform={`translate(${cx},${y + 1.5}) scale(${isLeftFoot ? 1 : -1},1)`}
+                  shapeRendering="geometricPrecision"
+                >
+                  <circle cx={2.2} cy={-5.2} r={1.45} fill={fill} stroke={stroke} strokeWidth={0.9} />
+                  <circle cx={-0.3} cy={-5.3} r={1.15} fill={fill} stroke={stroke} strokeWidth={0.85} />
+                  <circle cx={-2.4} cy={-4.6} r={1.0} fill={fill} stroke={stroke} strokeWidth={0.8} />
+                  <path
+                    d="M -2.7,-2.7 C 0.2,-3.3 3.4,-2.6 3.4,-0.3 C 3.4,1.6 1.6,2.2 1.7,3.9 C 1.8,5.6 0.6,6.4 -1.0,6.3 C -2.5,6.2 -3.3,5.0 -3.0,3.2 C -2.7,1.4 -3.6,-1.6 -2.7,-2.7 Z"
                     fill={fill}
                     stroke={stroke}
-                    strokeWidth={1.3}
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d={`M ${cx - 2.6} ${y - 0.3} L ${cx} ${y - 2} L ${cx + 2.6} ${y - 0.3} M ${cx - 2} ${y + 3.4} L ${cx + 2} ${y + 3.4}`}
-                    fill="none"
-                    stroke={stroke}
-                    strokeWidth={1.25}
-                    strokeLinecap="round"
+                    strokeWidth={1.15}
                     strokeLinejoin="round"
                   />
                 </g>

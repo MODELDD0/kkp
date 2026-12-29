@@ -19,6 +19,7 @@ import gzip
 import json
 import shutil
 import sys
+import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -94,7 +95,26 @@ def decode_tempos(encoded: list[int]) -> list[dict[str, int]]:
     return out
 
 
-def encode_library_index(catalog: dict[str, Any]) -> list[Any]:
+def load_first_versions(mdb_path: Path | None) -> dict[str, int]:
+    if mdb_path is None or not mdb_path.is_file():
+        return {}
+    root = ET.parse(mdb_path).getroot()
+    versions: dict[str, int] = {}
+    for node in root.findall("mdb_data"):
+        raw_id = (node.findtext("music_id") or "").strip()
+        raw_ver = (node.findtext("first_ver") or "").strip()
+        if not raw_id or not raw_ver:
+            continue
+        try:
+            music_id = f"{int(raw_id):04d}"
+            gf_ver = int(raw_ver.split()[0])
+        except ValueError:
+            continue
+        versions[music_id] = gf_ver
+    return versions
+
+
+def encode_library_index(catalog: dict[str, Any], versions: dict[str, int]) -> list[Any]:
     rows = []
     for song in catalog["songs"]:
         levels: list[list[Any]] = []
@@ -110,7 +130,15 @@ def encode_library_index(catalog: dict[str, Any]) -> list[Any]:
             ]
             for c in song.get("charts", [])
         ]
-        rows.append([song["musicId"], song["title"], song["artist"], song["status"], levels, charts])
+        rows.append([
+            song["musicId"],
+            song["title"],
+            song["artist"],
+            song["status"],
+            levels,
+            charts,
+            versions.get(song["musicId"], -1),
+        ])
     return rows
 
 
@@ -402,10 +430,21 @@ def main() -> int:
         help="Path to delta-ac-music-ids.json.",
     )
     parser.add_argument(
+        "--mdb",
+        type=Path,
+        default=workspace_root / "xml" / "mdb_nt.xml",
+        help="Path to MDB XML for first_ver (version) metadata.",
+    )
+    parser.add_argument(
         "--output",
         type=Path,
         default=repo_root / "public" / "data",
         help="Destination static data directory.",
+    )
+    parser.add_argument(
+        "--index-only",
+        action="store_true",
+        help="Only regenerate library-index.json.gz and delta-ac-music-ids.json without rebuilding song packages.",
     )
     parser.add_argument(
         "--skip-verify",
@@ -416,6 +455,7 @@ def main() -> int:
 
     source = args.source.resolve()
     delta_ids_path = args.delta_ids.resolve()
+    mdb_path = args.mdb.resolve() if args.mdb else None
     output = args.output.resolve()
 
     catalog_path = source / "catalog.json.gz"
@@ -427,19 +467,33 @@ def main() -> int:
     if not delta_ids_path.is_file():
         raise SystemExit(f"Delta AC music IDs file not found: {delta_ids_path}")
 
-    if output.exists():
-        shutil.rmtree(output)
-    output.mkdir(parents=True)
+    if not args.index_only:
+        if output.exists():
+            shutil.rmtree(output)
+    output.mkdir(parents=True, exist_ok=True)
 
-    # 1. Library index (compact encoded + gzipped)
+    # 1. Library index (compact encoded + gzipped, with first_ver from MDB XML)
     catalog = read_json_maybe_gz(catalog_path)
-    library_index = encode_library_index(catalog)
+    versions = load_first_versions(mdb_path)
+    library_index = encode_library_index(catalog, versions)
     index_gz_bytes = write_gzip_json(output / "library-index.json.gz", library_index)
+    versioned_songs = sum(1 for row in library_index if row[6] >= 0)
 
     # 2. Delta AC music IDs (minified JSON)
     delta_ids = json.loads(delta_ids_path.read_text(encoding="utf-8"))
     delta_bytes = compact_json_bytes(delta_ids)
     (output / "delta-ac-music-ids.json").write_bytes(delta_bytes)
+
+    if args.index_only:
+        print(json.dumps({
+            "mode": "index-only",
+            "catalogSongs": len(catalog["songs"]),
+            "versionedSongs": versioned_songs,
+            "deltaAcSongs": len(delta_ids),
+            "libraryIndexGzBytes": index_gz_bytes,
+            "deltaAcIdsBytes": len(delta_bytes),
+        }, ensure_ascii=False, indent=2))
+        return 0
 
     # 3. Song packages -> v2 ultra-compact gzipped JSON
     package_files = sorted(songs_dir.rglob("*.json.gz"))

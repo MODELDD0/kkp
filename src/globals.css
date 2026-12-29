@@ -6,14 +6,14 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   letter-spacing: 0;
-  --basic: #7eb3db;
-  --advanced: #d3ca74;
-  --extreme: #db7c8e;
-  --master: #cc82d4;
-  --cell-basic: #73a4c7;
-  --cell-advanced: #c7be70;
-  --cell-extreme: #d17789;
-  --cell-master: #c07bc9;
+  --basic: #7ac0ef;
+  --advanced: #ebd970;
+  --extreme: #f07a92;
+  --master: #db82e8;
+  --cell-basic: #6eb5e5;
+  --cell-advanced: #e5d367;
+  --cell-extreme: #e87088;
+  --cell-master: #d278e0;
   --line: #343434;
   --muted: #a8a8a8;
 }
@@ -661,6 +661,7 @@ button:focus-visible,
 }
 
 .search-field input,
+.search-field select,
 .search-type select,
 .level-search input,
 .select-control select {
@@ -672,7 +673,8 @@ button:focus-visible,
   color: #ffffff;
 }
 
-.search-field input {
+.search-field input,
+.search-field select {
   width: min(360px, 42vw);
   padding: 0 10px;
 }
@@ -731,6 +733,7 @@ button:focus-visible,
 }
 
 .search-field input:focus,
+.search-field select:focus,
 .search-type select:focus,
 .level-search input:focus,
 .select-control select:focus {
@@ -962,7 +965,8 @@ button:focus-visible,
     font-size: 19px;
   }
 
-  .search-field input {
+  .search-field input,
+  .search-field select {
     width: 100%;
   }
 
