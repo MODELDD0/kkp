@@ -1,0 +1,523 @@
+body {
+  overflow: auto;
+  overscroll-behavior: none;
+}
+
+.edition-switch {
+  display: block;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #454545;
+  border-radius: 4px;
+  background: #111111;
+  color: #ffffff;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+
+.edition-switch:hover {
+  border-color: #777777;
+  background: #202020;
+}
+
+.edition-switch:focus-visible {
+  outline: 2px solid #73c2fb;
+  outline-offset: 2px;
+}
+
+.edition-badges {
+  display: inline-flex;
+  margin-left: 8px;
+  vertical-align: middle;
+  color: #73c2fb;
+  font-family: Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.back-to-top {
+  position: fixed;
+  z-index: 30;
+  right: calc(6px + env(safe-area-inset-right));
+  bottom: calc(112px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-rows: 24px 10px;
+  align-content: center;
+  justify-items: center;
+  width: 54px;
+  height: 54px;
+  padding: 4px 0 5px;
+  border: 1px solid #777777;
+  border-radius: 50%;
+  background: #f2f2f2;
+  color: #111111;
+  box-shadow: 0 2px 8px #00000066;
+  cursor: pointer;
+}
+
+.back-to-top:hover {
+  background: #ffffff;
+}
+
+.back-to-top:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.back-to-top-arrow {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.back-to-top-label {
+  font-family: Consolas, monospace;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 10px;
+  text-transform: uppercase;
+}
+
+.song-table .song-column {
+  width: var(--song-column-width);
+}
+
+.library-shell {
+  padding-bottom: 14px;
+}
+
+.library-table-viewport {
+  scrollbar-width: none;
+}
+
+.library-table-viewport::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.library-table-scrollbar {
+  position: fixed;
+  z-index: 20;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: #181818;
+  scrollbar-color: #777777 #181818;
+  scrollbar-width: auto;
+}
+
+.library-table-scrollbar[hidden] {
+  display: none;
+}
+
+.library-table-scrollbar > div {
+  height: 1px;
+}
+
+.chart-viewport,
+.library-table-viewport {
+  touch-action: pan-x pan-y;
+}
+
+.library-shell,
+.app-shell {
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+}
+
+.offline-status {
+  display: grid;
+  min-height: 100dvh;
+  place-content: center;
+  gap: 14px;
+  padding: 24px;
+  color: #d0d0d0;
+  text-align: center;
+}
+
+.offline-status button,
+.offline-back {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #4a4a4a;
+  border-radius: 4px;
+  background: #1b1b1b;
+  color: #ffffff;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.offline-badge {
+  display: inline-block;
+  margin-left: 8px;
+  color: #73c2fb;
+  font-family: Consolas, monospace;
+  font-size: 9px;
+}
+
+.offline-back {
+  display: grid;
+  width: 32px;
+  padding: 0;
+  place-items: center;
+  font-size: 18px;
+}
+
+.offline-select {
+  height: 30px;
+  border: 1px solid #454545;
+  border-radius: 4px;
+  background: #0f0f0f;
+  color: #ffffff;
+  padding: 0 8px;
+}
+
+.random-controls {
+  display: flex;
+  align-items: end;
+  gap: 7px;
+  flex: 0 0 auto;
+  padding-left: 10px;
+  border-left: 1px solid #3c3c3c;
+}
+
+.random-mode-control select {
+  min-width: 112px;
+}
+
+.reroll-button {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #585858;
+  border-radius: 4px;
+  background: #252525;
+  color: #ffffff;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.reroll-button:hover {
+  background: #343434;
+}
+
+.random-invalid-summary {
+  align-self: center;
+  color: #bdbdbd;
+  font-family: Consolas, monospace;
+  font-size: 0;
+  white-space: nowrap;
+}
+
+.random-invalid-summary b {
+  font-size: 9px;
+}
+
+.random-invalid-summary b:first-child::after {
+  color: #bdbdbd;
+  content: " / ";
+}
+
+.random-invalid-summary b:first-child {
+  color: #ff4646;
+}
+
+.random-invalid-summary b:last-child {
+  color: #ffd928;
+}
+
+@media (max-width: 720px) {
+  .random-controls {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .library-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 10px 7px;
+    padding: 10px max(12px, calc(100% - 692px)) 10px 12px;
+    overflow: visible;
+  }
+
+  .library-controls > :nth-child(1) {
+    order: 1;
+    flex: 0 0 150px;
+    min-width: 0;
+  }
+
+  .library-controls > :nth-child(4),
+  .library-controls > :nth-child(5) {
+    flex: 1 1 70px;
+    min-width: 0;
+  }
+
+  .library-controls > :nth-child(4) {
+    order: 2;
+  }
+
+  .library-controls > :nth-child(5) {
+    order: 3;
+  }
+
+  .library-controls > :nth-child(6) {
+    order: 4;
+    flex: 0 0 32px;
+  }
+
+  .library-controls > :nth-child(2),
+  .library-controls > :nth-child(3) {
+    flex: 0 0 calc((100% - 7px) / 2);
+    min-width: 0;
+  }
+
+  .library-controls > :nth-child(2) {
+    order: 5;
+  }
+
+  .library-controls > :nth-child(3) {
+    order: 6;
+  }
+
+  .library-controls .select-control select,
+  .library-controls > :nth-child(1) .segmented,
+  .library-controls > :nth-child(2) .segmented,
+  .library-controls > :nth-child(3) .segmented {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .library-controls .control-group,
+  .library-controls .select-control {
+    gap: 5px;
+  }
+
+  .library-controls .control-label,
+  .library-controls .select-control span {
+    line-height: 1;
+  }
+
+  .library-controls .segmented {
+    min-height: 32px;
+  }
+
+  .library-controls > :nth-child(1) .segment-button,
+  .library-controls > :nth-child(2) .segment-button,
+  .library-controls > :nth-child(3) .segment-button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 4px;
+    height: 30px;
+    line-height: 30px;
+  }
+
+  .library-controls > :nth-child(1) .segment-button {
+    padding-inline: 2px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 350px) {
+  .library-controls > :nth-child(1) {
+    flex-basis: 100px;
+  }
+
+  .library-controls > :nth-child(1) .segment-button,
+  .library-controls > :nth-child(2) .segment-button,
+  .library-controls > :nth-child(3) .segment-button {
+    padding-inline: 2px;
+    font-size: 9px;
+  }
+
+  .library-controls > :nth-child(1) .segment-button {
+    font-size: 0;
+  }
+
+  .library-controls > :nth-child(1) .segment-button:nth-child(1)::after {
+    content: "SQ3";
+    font-size: 10px;
+  }
+
+  .library-controls > :nth-child(1) .segment-button:nth-child(2)::after {
+    content: "SQ2";
+    font-size: 10px;
+  }
+}
+
+@media (min-width: 740px) and (max-width: 900px) {
+  .library-controls {
+    flex-wrap: nowrap;
+    gap: 7px;
+    padding-right: 12px;
+  }
+
+  .library-controls > :nth-child(1),
+  .library-controls > :nth-child(2),
+  .library-controls > :nth-child(3),
+  .library-controls > :nth-child(4),
+  .library-controls > :nth-child(5),
+  .library-controls > :nth-child(6) {
+    order: 0;
+  }
+
+  .library-controls > :nth-child(1) {
+    flex: 0 0 150px;
+  }
+
+  .library-controls > :nth-child(2),
+  .library-controls > :nth-child(3) {
+    flex: 0 0 auto;
+  }
+
+  .library-controls > :nth-child(4),
+  .library-controls > :nth-child(5) {
+    flex: 1 1 76px;
+  }
+
+  .library-controls > :nth-child(6) {
+    flex: 0 0 32px;
+  }
+
+  .library-controls > :nth-child(2) .segmented,
+  .library-controls > :nth-child(3) .segmented {
+    width: auto;
+  }
+
+  .library-controls > :nth-child(2) .segment-button,
+  .library-controls > :nth-child(3) .segment-button {
+    flex: 0 0 48px;
+  }
+}
+
+@media (max-width: 739px) {
+  .library-controls {
+    display: grid;
+    grid-template-columns: minmax(90px, 0.9fr) minmax(88px, 1fr) minmax(88px, 1fr) 32px;
+    gap: 10px 7px;
+    width: 100%;
+    padding: 10px 12px;
+  }
+
+  .library-controls > :nth-child(1),
+  .library-controls > :nth-child(2),
+  .library-controls > :nth-child(3),
+  .library-controls > :nth-child(4),
+  .library-controls > :nth-child(5),
+  .library-controls > :nth-child(6) {
+    min-width: 0;
+  }
+
+  .library-controls > :nth-child(1) { grid-column: 1; grid-row: 1; }
+  .library-controls > :nth-child(4) { grid-column: 2; grid-row: 1; }
+  .library-controls > :nth-child(5) { grid-column: 3; grid-row: 1; }
+  .library-controls > :nth-child(6) { grid-column: 4; grid-row: 1; }
+  .library-controls > :nth-child(2) { grid-column: 1 / span 2; grid-row: 2; }
+  .library-controls > :nth-child(3) { grid-column: 3 / span 2; grid-row: 2; }
+
+  .library-controls > :nth-child(1) .segment-button {
+    font-size: 0;
+  }
+
+  .library-controls > :nth-child(1) .segment-button:first-child::after {
+    content: "XG";
+    font-size: 10px;
+  }
+
+  .library-controls > :nth-child(1) .segment-button:nth-child(2)::after {
+    content: "Classic";
+    font-size: 10px;
+  }
+
+  .library-controls .segmented,
+  .library-controls .select-control select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .library-controls .sort-direction {
+    align-self: end;
+    justify-self: end;
+    width: 32px;
+  }
+}
+
+/* Some mobile browsers expose a desktop-like CSS viewport around 900px wide. */
+@media (max-width: 1100px) {
+  .library-controls {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 10px 7px;
+    width: 100%;
+    padding: 10px 12px;
+  }
+
+  .library-controls > * {
+    min-width: 0;
+    order: initial;
+  }
+
+  .library-controls > :nth-child(1) { grid-column: 1 / span 2; grid-row: 1; }
+  .library-controls > :nth-child(4) { grid-column: 3 / span 2; grid-row: 1; }
+  .library-controls > :nth-child(5) { grid-column: 5 / span 2; grid-row: 1; }
+  .library-controls > :nth-child(6) { grid-column: 7; grid-row: 1; }
+  .library-controls > :nth-child(2) { grid-column: 1 / span 3; grid-row: 2; }
+  .library-controls > :nth-child(3) { grid-column: 4 / span 4; grid-row: 2; }
+
+  .library-controls .select-control select,
+  .library-controls > :nth-child(1) .segmented,
+  .library-controls > :nth-child(2) .segmented,
+  .library-controls > :nth-child(3) .segmented {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .library-controls .control-group,
+  .library-controls .select-control {
+    gap: 5px;
+  }
+
+  .library-controls .segmented {
+    min-height: 32px;
+  }
+
+  .library-controls > :nth-child(1) .segment-button,
+  .library-controls > :nth-child(2) .segment-button,
+  .library-controls > :nth-child(3) .segment-button {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 30px;
+    padding-inline: 4px;
+    line-height: 30px;
+  }
+
+  .library-controls > :nth-child(1) .segment-button {
+    padding-inline: 2px;
+    font-size: 0;
+  }
+
+  .library-controls > :nth-child(1) .segment-button:first-child::after {
+    content: "XG";
+    font-size: 10px;
+  }
+
+  .library-controls > :nth-child(1) .segment-button:nth-child(2)::after {
+    content: "Classic";
+    font-size: 10px;
+  }
+
+  .library-controls .sort-direction {
+    align-self: end;
+    justify-self: end;
+    width: 32px;
+  }
+}
