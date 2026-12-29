@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { ChartMiniHistory } from "./ChartMiniHistory";
 import { chartBpmLabel, type ChartMeasureAnnotation } from "./ChartSvg";
 import { LongImageCapture } from "./LongImageCapture";
 import { analyzeRandomInvalidMeasures, randomizeChart, type RandomMode } from "./randomizeChart";
 import { mirrorDrumChart, type DrumMirrorMode } from "./drumMirror";
+import { chartLookupKey, type SongHistoryRecord } from "./historyData";
 import type { LibraryEdition } from "./libraryPreferences";
 import { chartHash, libraryReturnHash } from "./routing";
 import type {
@@ -129,9 +131,17 @@ interface ChartViewerProps {
   viewerData: ViewerData;
   availableCharts: ChartSummary[];
   routeQuery: string;
+  historyRecord?: SongHistoryRecord | null;
+  onOpenFullHistory?: () => void;
 }
 
-export function ChartViewer({ viewerData, availableCharts, routeQuery }: ChartViewerProps) {
+export function ChartViewer({
+  viewerData,
+  availableCharts,
+  routeQuery,
+  historyRecord,
+  onOpenFullHistory,
+}: ChartViewerProps) {
   const chart = viewerData.charts[0];
   const [reverse, setReverse] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
@@ -175,7 +185,17 @@ export function ChartViewer({ viewerData, availableCharts, routeQuery }: ChartVi
     let saved: string | null = null;
     try { saved = sessionStorage.getItem("sq-chart-library-return"); } catch { /* Storage is optional. */ }
     setLibraryHref(libraryReturnHash(routeQuery, saved));
-    return () => media.removeEventListener("change", update);
+    const activeEraHistory = useMemo(() => {
+    if (!historyRecord) return null;
+    return chart.format === "sq2" ? historyRecord.classic : historyRecord.xg;
+  }, [chart.format, historyRecord]);
+
+  const currentHistoryChart = useMemo(() => {
+    if (!activeEraHistory) return null;
+    return activeEraHistory.chartMap.get(chartLookupKey(chart.instrument, chart.difficulty)) ?? null;
+  }, [activeEraHistory, chart.difficulty, chart.instrument]);
+
+  return () => media.removeEventListener("change", update);
   }, [routeQuery]);
 
   useEffect(() => {
@@ -253,6 +273,16 @@ export function ChartViewer({ viewerData, availableCharts, routeQuery }: ChartVi
     viewport.scrollTop = bottomUp ? viewport.scrollHeight : 0;
   }, [bottomUp, chart.id, measuresPerColumn, speed]);
 
+  const activeEraHistory = useMemo(() => {
+    if (!historyRecord) return null;
+    return chart.format === "sq2" ? historyRecord.classic : historyRecord.xg;
+  }, [chart.format, historyRecord]);
+
+  const currentHistoryChart = useMemo(() => {
+    if (!activeEraHistory) return null;
+    return activeEraHistory.chartMap.get(chartLookupKey(chart.instrument, chart.difficulty)) ?? null;
+  }, [activeEraHistory, chart.difficulty, chart.instrument]);
+
   return (
     <main className={`app-shell${chromeCollapsed ? " is-chrome-collapsed" : ""}`}>
       <header className="toolbar">
@@ -266,7 +296,13 @@ export function ChartViewer({ viewerData, availableCharts, routeQuery }: ChartVi
             ←
           </a>
           <div className="song-heading">
-            <h1>{viewerData.song.title}</h1>
+            {historyRecord && onOpenFullHistory ? (
+              <button type="button" className="viewer-title-history-btn" onClick={onOpenFullHistory}>
+                <h1>{viewerData.song.title}</h1>
+              </button>
+            ) : (
+              <h1>{viewerData.song.title}</h1>
+            )}
             <p>{viewerData.song.artist}</p>
           </div>
         </div>
@@ -372,6 +408,13 @@ export function ChartViewer({ viewerData, availableCharts, routeQuery }: ChartVi
             {chart.sourceFile} · {chart.chartIdHex}
           </span>
         </div>
+        {activeEraHistory && currentHistoryChart && onOpenFullHistory && (
+          <ChartMiniHistory
+            eraData={activeEraHistory}
+            chart={currentHistoryChart}
+            onOpenFullDrawer={onOpenFullHistory}
+          />
+        )}
         <dl className="chart-stats">
           <div><dt>TYPE</dt><dd>{chart.formatLabel}</dd></div>
           <div><dt>LEVEL</dt><dd className="level-value" data-difficulty={chart.difficulty}>{chart.officialLevel || "-"}</dd></div>

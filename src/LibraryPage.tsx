@@ -12,6 +12,7 @@ import {
   type SearchCondition,
   type SearchMode,
 } from "./libraryPreferences";
+import type { SongHistoryRecord } from "./historyData";
 import { chartHash, libraryHash } from "./routing";
 import { GAME_VERSIONS, VALID_VERSION_IDS } from "./versions";
 import type { ChartFormat, Difficulty, Instrument } from "./types";
@@ -175,9 +176,23 @@ export interface LibraryPageProps {
   catalog: LibraryCatalog;
   deltaAcMusicIds: ReadonlySet<string>;
   initialQuery: string;
+  historyByMusicId?: ReadonlyMap<string, SongHistoryRecord>;
+  onOpenSongHistory?: (
+    song: LibrarySong,
+    edition: LibraryEdition,
+    format: ChartFormat,
+    preferredInstrument: Instrument,
+    preferredDifficulty: Difficulty,
+  ) => void;
 }
 
-export function LibraryPage({ catalog, deltaAcMusicIds, initialQuery }: LibraryPageProps) {
+export function LibraryPage({
+  catalog,
+  deltaAcMusicIds,
+  initialQuery,
+  historyByMusicId,
+  onOpenSongHistory,
+}: LibraryPageProps) {
   const [edition, setEdition] = useState<LibraryEdition>("delta-ac");
   const [searches, setSearches] = useState<SearchCondition[]>([{ ...EMPTY_SEARCH }]);
   const [format, setFormat] = useState<ChartFormat>("sq3");
@@ -453,19 +468,35 @@ export function LibraryPage({ catalog, deltaAcMusicIds, initialQuery }: LibraryP
             </tr>
           </thead>
           <tbody>
-            {songs.slice(0, visibleCount).map((song) => (
-              <tr key={song.musicId} data-status={song.status}>
-                <td className="song-cell">
-                  <strong>{song.title}</strong>
-                  {song.artist ? <span>{song.artist}</span> : null}
-                </td>
-                {shownInstruments.flatMap((instrument) =>
-                  shownDifficulties.map((difficulty) => (
-                    <DifficultyCell key={`${instrument}-${difficulty}`} song={song} format={format} instrument={instrument} difficulty={difficulty} edition={edition} />
-                  )),
-                )}
-              </tr>
-            ))}
+            {songs.slice(0, visibleCount).map((song) => {
+              const hasHistory = Boolean(onOpenSongHistory && historyByMusicId?.has(song.musicId));
+              return (
+                <tr key={song.musicId} data-status={song.status}>
+                  <td className="song-cell">
+                    {hasHistory ? (
+                      <button
+                        type="button"
+                        className="song-history-trigger"
+                        onClick={() => onOpenSongHistory?.(song, edition, format, activeSortInstrument, sortDifficulty)}
+                      >
+                        <strong>{song.title}</strong>
+                        {song.artist ? <span>{song.artist}</span> : null}
+                      </button>
+                    ) : (
+                      <>
+                        <strong>{song.title}</strong>
+                        {song.artist ? <span>{song.artist}</span> : null}
+                      </>
+                    )}
+                  </td>
+                  {shownInstruments.flatMap((instrument) =>
+                    shownDifficulties.map((difficulty) => (
+                      <DifficultyCell key={`${instrument}-${difficulty}`} song={song} format={format} instrument={instrument} difficulty={difficulty} edition={edition} />
+                    )),
+                  )}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./globals.css";
 import "./offline.css";
+import "./history.css";
 import { App } from "./App";
 
 createRoot(document.getElementById("root")!).render(

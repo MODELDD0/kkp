@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { decodeCompactPackage, parseMaybeGzipJson } from "../src/chartLoader.ts";
+import { decodeHistoryPayload, formatEraDelta, formatEraLevel } from "../src/historyData.ts";
 import { decodeLibraryIndex } from "../src/libraryIndex.ts";
 import { libraryQuery, readLibraryPreferences } from "../src/libraryPreferences.ts";
 import { chartHash, libraryHash, libraryReturnHash, parseHashRoute } from "../src/routing.ts";
@@ -89,4 +90,25 @@ test("v2 compact song packages decode cleanly for SQ3 and SQ2 with randomizer an
   assert.equal(sq2.song.musicId, "0000");
   assert.ok(sq2.charts.length > 0);
   assert.ok(sq2.charts[0].barLines.length > 0);
+});
+
+test("history-index.json.gz v2 decodes XG+ (0.00-9.99) and Classic V-series (1-99) separately", async () => {
+  const histPath = new URL("../public/data/history-index.json.gz", import.meta.url);
+  const histBuf = await readFile(histPath);
+  const raw = await parseMaybeGzipJson(histBuf.buffer.slice(histBuf.byteOffset, histBuf.byteOffset + histBuf.byteLength));
+  const db = decodeHistoryPayload(raw);
+  assert.equal(db.xgVersions.length, 14);
+  assert.equal(db.classicVersions.length, 9);
+  assert.ok(db.byMusicId.size >= 1850, `Expected >=1850 matched songs, got ${db.byMusicId.size}`);
+
+  const anathema = db.byMusicId.get("2341");
+  assert.ok(anathema?.xg && !anathema.classic, "Anathema (2341) should have XG+ history only");
+  assert.equal(formatEraLevel(845, "xg"), "8.45");
+  assert.equal(formatEraDelta(65, "xg"), "+0.65");
+
+  const classicSample = [...db.byMusicId.values()].find((r) => r.classic && r.xg);
+  assert.ok(classicSample?.classic, "Expected songs with both Classic V-series and XG+ history");
+  assert.ok(classicSample.classic.charts.every((c) => c.entries.every((e) => e.value >= 1 && e.value <= 99)));
+  assert.equal(formatEraLevel(76, "classic"), "76");
+  assert.equal(formatEraDelta(-3, "classic"), "-3");
 });

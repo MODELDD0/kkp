@@ -1,11 +1,38 @@
-import { useEffect, useMemo, useState } from "react";
-import { ChartViewer } from "./ChartViewer";
-import { LibraryPage } from "./LibraryPage";
-import { loadLibraryData, loadSongPackage, type LoadedLibrary } from "./chartLoader";
-import { parseHashRoute, type AppRoute, type SongRoute } from "./routing";
-import type { ChartSummary, ViewerData } from "./types";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChartViewer } from "./ChartViewer.tsx";
+import { LibraryPage } from "./LibraryPage.tsx";
+import { SongHistoryDrawer } from "./SongHistoryDrawer.tsx";
+import { loadLibraryData, loadSongPackage, type LoadedLibrary } from "./chartLoader.ts";
+import {
+  loadHistoryData,
+  type HistoryDatabase,
+  type HistoryEra,
+} from "./historyData.ts";
+import type { LibraryEdition } from "./libraryPreferences.ts";
+import { parseHashRoute, type AppRoute, type SongRoute } from "./routing.ts";
+import type { ChartSummary, Difficulty, Instrument, ViewerData } from "./types.ts";
 
-function SongView({ library, route }: { library: LoadedLibrary; route: SongRoute }) {
+interface DrawerTarget {
+  musicId: string;
+  title: string;
+  artist: string;
+  edition: LibraryEdition;
+  era: HistoryEra;
+  instrument: Instrument;
+  difficulty: Difficulty;
+}
+
+function SongView({
+  library,
+  route,
+  historyDb,
+  onOpenSongHistory,
+}: {
+  library: LoadedLibrary;
+  route: SongRoute;
+  historyDb: HistoryDatabase | null;
+  onOpenSongHistory: (target: DrawerTarget) => void;
+}) {
   const [pkg, setPkg] = useState<ViewerData | null>(null);
   const [error, setError] = useState("");
 
@@ -95,11 +122,31 @@ function SongView({ library, route }: { library: LoadedLibrary; route: SongRoute
     availableCharts,
   };
 
+  const historyRecord = historyDb?.byMusicId.get(route.musicId) ?? null;
+  const rawEdition = new URLSearchParams(route.query).get("edition");
+  const currentEdition: LibraryEdition = rawEdition === "omni" ? "omni" : "delta-ac";
+
   return (
     <ChartViewer
       viewerData={singleChartViewerData}
       availableCharts={availableCharts}
       routeQuery={route.query}
+      historyRecord={historyRecord}
+      onOpenFullHistory={
+        historyRecord
+          ? () => {
+              onOpenSongHistory({
+                musicId: route.musicId,
+                title: pkg.song.title,
+                artist: pkg.song.artist,
+                edition: currentEdition,
+                era: selectedChart.format === "sq2" ? "classic" : "xg",
+                instrument: selectedChart.instrument,
+                difficulty: selectedChart.difficulty,
+              });
+            }
+          : undefined
+      }
     />
   );
 }
@@ -111,10 +158,13 @@ export function App() {
   const [route, setRoute] = useState<AppRoute>(() =>
     parseHashRoute(window.location.hash, window.location.search),
   );
+  const [historyDb, setHistoryDb] = useState<HistoryDatabase | null>(null);
+  const [drawerTarget, setDrawerTarget] = useState<DrawerTarget | null>(null);
 
   useEffect(() => {
     const onHashChange = () => {
       setRoute(parseHashRoute(window.location.hash, window.location.search));
+      setDrawerTarget(null);
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
@@ -132,6 +182,38 @@ export function App() {
       });
     return () => { active = false; };
   }, [attempt]);
+
+  // Quietly load history index in background once library is ready (non-blocking)
+  useEffect(() => {
+    if (!library || historyDb) return;
+    let active = true;
+    loadHistoryData()
+      .then((db) => {
+        if (active) setHistoryDb(db);
+      })
+      .catch(() => {
+        // History is an optional enhancement; keep library fully usable if unavailable.
+      });
+    return () => { active = false; };
+  }, [historyDb, library]);
+
+  const openSongHistory = useCallback(
+    (target: DrawerTarget) => {
+      if (!historyDb?.byMusicId.has(target.musicId)) return;
+      setDrawerTarget(target);
+    },
+    [historyDb],
+  );
+
+  const drawerRecord = useMemo(
+    () => (drawerTarget && historyDb ? historyDb.byMusicId.get(drawerTarget.musicId) ?? null : null),
+    [drawerTarget, historyDb],
+  );
+
+  const drawerLibrarySong = useMemo(() => {
+    if (!library || !drawerTarget) return null;
+    return library.catalog.songs.find((item) => item.musicId === drawerTarget.musicId) ?? null;
+  }, [drawerTarget, library]);
 
   if (error) {
     return (
@@ -154,15 +236,48 @@ export function App() {
     return <main className="chart-message" role="status">Loading library...</main>;
   }
 
-  if (route.kind === "song") {
-    return <SongView library={library} route={route} />;
-  }
-
   return (
-    <LibraryPage
-      catalog={library.catalog}
-      deltaAcMusicIds={library.deltaAcMusicIds}
-      initialQuery={route.query}
-    />
+    <>
+      {route.kind === "song" ? (
+        <SongView
+          library={library}
+          route={route}
+          historyDb={historyDb}
+          onOpenSongHistory={openSongHistory}
+        />
+      ) : (
+        <LibraryPage
+          catalog={library.catalog}
+          deltaAcMusicIds={library.deltaAcMusicIds}
+          initialQuery={route.query}
+          historyByMusicId={historyDb?.byMusicId}
+          onOpenSongHistory={(song, edition, format, preferredInstrument, preferredDifficulty) => {
+            openSongHistory({
+              musicId: song.musicId,
+              title: song.title,
+              artist: song.artist,
+              edition,
+              era: format === "sq2" ? "classic" : "xg",
+              instrument: preferredInstrument,
+              difficulty: preferredDifficulty,
+            });
+          }}
+        />
+      )}
+
+      {drawerTarget && drawerRecord && (
+        <SongHistoryDrawer
+          record={drawerRecord}
+          title={drawerTarget.title}
+          artist={drawerTarget.artist}
+          librarySong={drawerLibrarySong}
+          edition={drawerTarget.edition}
+          initialEra={drawerTarget.era}
+          initialInstrument={drawerTarget.instrument}
+          initialDifficulty={drawerTarget.difficulty}
+          onClose={() => setDrawerTarget(null)}
+        />
+      )}
+    </>
   );
 }
